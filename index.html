@@ -475,9 +475,9 @@ table.hmt tfoot td:first-child{text-align:left;padding-left:14px;font-family:'In
         <div class="hm-side-title">Visualização</div>
         <div class="toggle-row">
           <button class="tog ap" id="togP" onclick="hmToggle('pecas')">% Peças</button>
-          <button class="tog" id="togS" onclick="hmToggle('sku')">% SKU</button>
+          <button class="tog as" id="togS" onclick="hmToggle('sku')">% SKU</button>
         </div>
-        <div style="font-size:9px;color:var(--text3);text-align:center;margin-top:4px">clique para alternar</div>
+        <div style="font-size:9px;color:var(--text3);text-align:center;margin-top:4px">clique para ativar/desativar</div>
       </div>
 
       <div>
@@ -509,7 +509,7 @@ table.hmt tfoot td:first-child{text-align:left;padding-left:14px;font-family:'In
     <div class="hm-content">
       <div class="hm-content-head">
         <h2>Mapa de Saturação por Rua <span>somente endereços com status normal (Disponível + Ocupado)</span></h2>
-        <div class="view-badge" id="hmViewBadge">% Saturação — Peças</div>
+        <div class="view-badge" id="hmViewBadge">% Saturação — Peças + SKU</div>
       </div>
       <div class="hm-table-wrap">
         <table class="hmt" id="hmTable">
@@ -744,15 +744,26 @@ function processMainCSV(text) {
 /* ================================================================
    HEAT MAP ENGINE
 ================================================================ */
-let hmMode = 'pecas';
+const hmActive = new Set(['pecas','sku']); // ambos ativos por padrão
 let HM = JSON.parse(JSON.stringify(HM_DATA)); // mutable copy
 
 function hmToggle(mode) {
-  hmMode = mode;
-  $('togP').className='tog'+(mode==='pecas'?' ap':'');
-  $('togS').className='tog'+(mode==='sku'?' as':'');
-  $('hmViewBadge').textContent='% Saturação — '+(mode==='pecas'?'Peças':'SKU');
-  buildHmTable();
+  if(hmActive.has(mode)){
+    if(hmActive.size===1) return; // não permite desativar o último
+    hmActive.delete(mode);
+  } else {
+    hmActive.add(mode);
+  }
+  $('togP').className='tog'+(hmActive.has('pecas')?' ap':'');
+  $('togS').className='tog'+(hmActive.has('sku')?' as':'');
+  const labels=[];
+  if(hmActive.has('pecas')) labels.push('Peças');
+  if(hmActive.has('sku'))   labels.push('SKU');
+  $('hmViewBadge').textContent='% Saturação — '+labels.join(' + ');
+  // só re-aplica opacidade nas células, sem rebuild completo
+  document.querySelectorAll('.hc').forEach(el=>{
+    el.style.opacity = hmActive.has(el.dataset.type) ? '1' : '0.15';
+  });
 }
 
 function hcls(v) {
@@ -797,8 +808,8 @@ function buildHmTable() {
       totalEnd+=d.count;
       const vP=d.pct_pecas, vS=d.pct_sku;
       const cP=hcls(vP), cS=hcls(vS);
-      const activeP=hmMode==='pecas'?'opacity:1':'opacity:.2';
-      const activeS=hmMode==='sku'?'opacity:1':'opacity:.2';
+      const activeP=hmActive.has('pecas')?'opacity:1':'opacity:.15';
+      const activeS=hmActive.has('sku')?'opacity:1':'opacity:.15';
       html+=`<td${sep}><span class="hc ${cP}" style="${activeP}" data-z="${z}" data-r="${rua}" data-type="pecas">${fmtPct(vP)}</span></td>`;
       html+=`<td><span class="hc ${cS}" style="${activeS}" data-z="${z}" data-r="${rua}" data-type="sku">${fmtPct(vS)}</span></td>`;
     });
