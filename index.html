@@ -1,225 +1,907 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shopee Fulfillment | Capacity Dashboard — CAD PE</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Shopee Fulfillment | CAD PE</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+/* ================================================================
+   TOKENS
+================================================================ */
+:root{
+  --bg:        #080C14;
+  --bg1:       #0D1320;
+  --bg2:       #111929;
+  --bg3:       #172035;
+  --bg4:       #1C2840;
+  --border:    rgba(80,130,220,.14);
+  --border2:   rgba(80,130,220,.26);
+  --text:      #E8F0FF;
+  --text2:     #8BA3CC;
+  --text3:     #3D5278;
+  --shopee:    #EE4D2D;
+  --shopee2:   rgba(238,77,45,.12);
+  --blue:      #4F8EF7;
+  --blue2:     rgba(79,142,247,.13);
+  --blk:       #F05252;
+  --blk2:      rgba(240,82,82,.13);
+  --occ:       #4F8EF7;
+  --occ2:      rgba(79,142,247,.13);
+  --avl:       #34D27A;
+  --avl2:      rgba(52,210,122,.12);
+  --warn:      #F59E0B;
+  --warn2:     rgba(245,158,11,.12);
+  --mono:      'JetBrains Mono',monospace;
+  --r:         12px;
+  --t:         .2s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100%;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:99px}
+
+/* ================================================================
+   SHELL
+================================================================ */
+.shell{display:flex;flex-direction:column;height:100vh}
+
+/* ── TOPBAR ── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;height:58px;
+  background:var(--bg1);border-bottom:1px solid var(--border);
+  flex-shrink:0;gap:16px;position:relative;z-index:50;
+}
+.tb-left{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.tb-logo{width:32px;height:32px;flex-shrink:0}
+.tb-brand{font-size:12px;font-weight:800;color:var(--shopee);letter-spacing:.8px;text-transform:uppercase}
+.tb-sep{width:1px;height:22px;background:var(--border)}
+.tb-title{font-size:13px;font-weight:600;color:var(--text2)}
+
+/* nav tabs */
+.nav-tabs{display:flex;gap:2px;background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:3px}
+.nav-tab{
+  padding:6px 16px;border-radius:7px;font-size:12px;font-weight:600;
+  color:var(--text2);cursor:pointer;border:none;background:transparent;
+  font-family:'Inter',sans-serif;transition:all var(--t);white-space:nowrap;
+}
+.nav-tab:hover{color:var(--text);background:var(--bg3)}
+.nav-tab.active{background:var(--blue);color:#fff;box-shadow:0 2px 10px rgba(79,142,247,.35)}
+
+.tb-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.tb-date{font-size:11px;color:var(--text3);font-family:var(--mono)}
+.health-pill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:99px;padding:5px 12px;font-size:11px;font-weight:600;color:var(--text2);
+}
+.h-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:var(--text3)}
+.h-dot.g{background:var(--avl);box-shadow:0 0 5px var(--avl)}
+.h-dot.y{background:var(--warn);box-shadow:0 0 5px var(--warn)}
+.h-dot.r{background:var(--blk);box-shadow:0 0 5px var(--blk)}
+.upload-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--shopee);color:#fff;border:none;border-radius:7px;
+  padding:7px 14px;font-size:11px;font-weight:700;cursor:pointer;
+  font-family:'Inter',sans-serif;transition:background var(--t);white-space:nowrap;
+}
+.upload-btn:hover{background:#d43d22}
+.upload-btn svg{flex-shrink:0}
+
+/* ── PAGES ── */
+.page{display:none;flex:1;overflow-y:auto;animation:fadeUp .22s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ================================================================
+   PAGE 1 — DASHBOARD
+================================================================ */
+.dash-wrap{padding:20px 24px;display:flex;flex-direction:column;gap:16px;max-width:1600px;margin:0 auto}
+
+/* Empty banner */
+.empty-banner{
+  display:flex;align-items:center;justify-content:center;
+  min-height:calc(100vh - 58px);
+}
+.empty-inner{display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--text3)}
+.empty-inner p{font-size:15px;font-weight:500;color:var(--text2)}
+.upload-btn-lg{
+  background:var(--shopee);color:#fff;border:none;border-radius:9px;
+  padding:11px 26px;font-size:13px;font-weight:700;cursor:pointer;
+  font-family:'Inter',sans-serif;transition:background var(--t);margin-top:4px;
+}
+.upload-btn-lg:hover{background:#d43d22}
+
+/* ── QUADRANT (horizontal) ── */
+.quadrant{
+  background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);
+  padding:22px 24px;display:flex;flex-direction:column;gap:18px;
+}
+.q-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.q-head-left{display:flex;align-items:center;gap:10px}
+.q-num{
+  font-size:10px;font-weight:800;color:var(--shopee);
+  background:var(--shopee2);border-radius:5px;padding:2px 7px;
+  letter-spacing:1px;flex-shrink:0;
+}
+.q-title{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.2px}
+.q-sub{font-size:12px;color:var(--text2);margin-top:1px}
+.q-badge{
+  background:var(--bg2);border:1px solid var(--border);border-radius:7px;
+  padding:5px 12px;font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap;flex-shrink:0;
+}
+
+/* ── KPI + BARS row (horizontal) ── */
+.q-body{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* KPI strip */
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi-box{
+  background:var(--bg2);border:1px solid var(--border);border-radius:9px;
+  padding:14px 15px;display:flex;flex-direction:column;gap:3px;
+  transition:border-color var(--t);
+}
+.kpi-box:hover{border-color:var(--border2)}
+.kpi-box.k-blk{border-left:3px solid var(--blk)}
+.kpi-box.k-occ{border-left:3px solid var(--occ)}
+.kpi-box.k-avl{border-left:3px solid var(--avl)}
+.kpi-box.k-tot{border-left:3px solid var(--text3)}
+.kl{font-size:10px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.kv{font-size:20px;font-weight:800;color:var(--text);letter-spacing:-.4px;line-height:1;font-family:var(--mono)}
+.kp{font-size:11px;font-weight:500;color:var(--text3);margin-top:1px}
+.kpi-box.k-blk .kv{color:var(--blk)}
+.kpi-box.k-occ .kv{color:var(--occ)}
+.kpi-box.k-avl .kv{color:var(--avl)}
+
+/* Capacity bars panel */
+.cap-panel{display:flex;flex-direction:column;gap:12px}
+.cap-row{
+  background:var(--bg2);border:1px solid var(--border);border-radius:9px;
+  padding:14px 16px;display:flex;flex-direction:column;gap:8px;
+}
+.cap-row-head{display:flex;align-items:center;justify-content:space-between}
+.cap-row-label{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px}
+.cap-row-val{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--text)}
+.cap-bar{height:7px;background:rgba(255,255,255,.05);border-radius:99px;overflow:hidden;display:flex;gap:1px}
+.cb-blk{background:var(--blk);height:100%;border-radius:99px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.cb-occ{background:var(--occ);height:100%;border-radius:99px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.cb-avl{background:var(--avl);height:100%;border-radius:99px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.cap-leg{display:flex;gap:14px;flex-wrap:wrap}
+.cl-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);font-weight:500}
+.cl-dot{width:7px;height:7px;border-radius:2px;flex-shrink:0}
+.cl-dot.blk{background:var(--blk)}
+.cl-dot.occ{background:var(--occ)}
+.cl-dot.avl{background:var(--avl)}
+.cl-pct{font-weight:700;color:var(--text);margin-left:2px}
+
+/* ── ZONE TABLE ── */
+.zone-section{background:var(--bg1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.zone-section-head{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.zone-section-head h3{font-size:14px;font-weight:700;color:var(--text)}
+.zone-section-head p{font-size:11px;color:var(--text2)}
+.zt{width:100%;border-collapse:collapse;font-size:12px}
+.zt thead tr{background:var(--bg2)}
+.zt th{
+  padding:9px 14px;font-size:10px;font-weight:700;color:var(--text2);
+  text-align:left;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;
+  border-bottom:1px solid var(--border);
+}
+.zt th.right{text-align:right}
+.zt tbody tr{border-bottom:1px solid rgba(80,130,220,.07);transition:background var(--t)}
+.zt tbody tr:last-child{border-bottom:none}
+.zt tbody tr:hover{background:var(--bg3)}
+.zt td{padding:11px 14px;white-space:nowrap;vertical-align:middle}
+.zt td.mono{font-family:var(--mono);font-size:11px}
+.zt td.right{text-align:right}
+.zt td.zona-name{font-weight:700;font-size:13px}
+.sp{display:inline-block;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:700}
+.sp.ok{background:var(--avl2);color:var(--avl)}
+.sp.att{background:var(--warn2);color:var(--warn)}
+.sp.cri{background:var(--blk2);color:var(--blk)}
+.mini-bar{width:70px;height:4px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}
+.mini-fill{height:100%;border-radius:99px}
+.group-head{background:var(--bg2)!important;border-top:2px solid var(--border2)!important}
+.group-head td{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;padding:6px 14px}
+
+/* ================================================================
+   PAGE 2 — HEAT MAP
+================================================================ */
+.hm-wrap{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 58px)}
+
+/* sidebar */
+.hm-side{
+  background:var(--bg1);border-right:1px solid var(--border);
+  padding:20px 14px;display:flex;flex-direction:column;gap:18px;overflow-y:auto;
+}
+.hm-side-title{font-size:9px;font-weight:700;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+
+.hm-stat{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:12px 14px;position:relative;overflow:hidden}
+.hm-stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--shopee),transparent)}
+.hm-stat-lbl{font-size:9px;font-weight:700;color:var(--text2);letter-spacing:.8px;text-transform:uppercase;margin-bottom:4px}
+.hm-stat-val{font-size:22px;font-weight:800;color:var(--shopee);font-family:var(--mono);line-height:1}
+.hm-stat-sub{font-size:10px;color:var(--text3);margin-top:3px}
+
+.toggle-row{display:flex;gap:3px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:3px}
+.tog{
+  flex:1;padding:6px 4px;border:1px solid transparent;border-radius:6px;
+  background:transparent;color:var(--text2);font-family:'Inter',sans-serif;
+  font-size:10px;font-weight:700;cursor:pointer;transition:all var(--t);text-align:center;
+}
+.tog:hover{color:var(--text);background:var(--bg3)}
+.tog.ap{background:var(--shopee);color:#fff;border-color:transparent;box-shadow:0 1px 6px rgba(238,77,45,.3)}
+.tog.as{background:#7C3AED;color:#fff;border-color:transparent;box-shadow:0 1px 6px rgba(124,58,237,.3)}
+
+.legend-list{display:flex;flex-direction:column;gap:5px}
+.leg-row{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--text2)}
+.leg-sq{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+
+
+
+
+/* heatmap content */
+.hm-content{padding:20px 22px;overflow:auto;background:var(--bg)}
+.hm-content-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.hm-content-head h2{font-size:13px;font-weight:700;color:var(--text)}
+.hm-content-head h2 span{color:var(--text2);font-weight:400;font-size:11px;margin-left:6px}
+.view-badge{
+  background:var(--shopee2);border:1px solid rgba(238,77,45,.3);
+  border-radius:99px;padding:3px 10px;font-size:10px;font-weight:700;color:var(--shopee);
+}
+
+/* table */
+.hm-table-wrap{border:1px solid var(--border);border-radius:var(--r);overflow:hidden;overflow-x:auto}
+table.hmt{border-collapse:collapse;width:100%;min-width:500px;font-size:11px}
+table.hmt thead tr:first-child{background:var(--bg2)}
+table.hmt thead tr:first-child th{
+  padding:8px 7px 3px;font-size:10px;font-weight:800;color:var(--text);
+  letter-spacing:.8px;text-transform:uppercase;text-align:center;
+  border-bottom:1px solid var(--border);
+}
+table.hmt thead tr:first-child th:first-child{text-align:left;padding-left:14px;color:var(--text2);width:56px}
+.zone-hg{border-left:1px solid rgba(255,255,255,.08)}
+table.hmt thead tr:nth-child(2) th{
+  padding:3px 5px 7px;font-size:9px;font-weight:600;color:var(--text3);text-align:center;
+}
+table.hmt thead tr:nth-child(2) th:first-child{text-align:left;padding-left:14px}
+table.hmt tbody tr{border-bottom:1px solid rgba(255,255,255,.03);transition:background .12s}
+table.hmt tbody tr:hover{background:rgba(255,255,255,.025)}
+table.hmt tbody tr:last-child{border-bottom:none}
+table.hmt tbody td{padding:4px 3px;text-align:center;font-family:var(--mono);font-size:10px}
+table.hmt tbody td:first-child{
+  text-align:left;padding-left:14px;font-family:'Inter',sans-serif;
+  font-size:11px;font-weight:700;color:var(--text2);white-space:nowrap;
+}
+table.hmt tfoot tr{background:var(--bg3);border-top:2px solid rgba(238,77,45,.25)}
+table.hmt tfoot td{padding:7px 3px;text-align:center;font-family:var(--mono);font-size:10px;font-weight:700}
+table.hmt tfoot td:first-child{text-align:left;padding-left:14px;font-family:'Inter',sans-serif;font-size:10px;font-weight:800;color:var(--text);letter-spacing:.5px;text-transform:uppercase}
+.total-chip{display:inline-block;background:var(--shopee2);border:1px solid rgba(238,77,45,.2);border-radius:5px;padding:2px 5px;color:var(--shopee);font-weight:700}
+.null-cell{color:rgba(255,255,255,.07);font-size:9px}
+.zone-sep{border-left:1px solid rgba(255,255,255,.06)!important}
+
+/* heat cell */
+.hc{
+  border-radius:5px;padding:4px 3px;font-weight:600;font-size:10px;
+  display:inline-block;min-width:46px;transition:all .2s;cursor:default;
+}
+.hc:hover{transform:scale(1.12);z-index:5;position:relative;box-shadow:0 3px 14px rgba(0,0,0,.5)}
+.h0{background:rgba(34,197,94,.13);color:#4ade80;border:1px solid rgba(34,197,94,.25)}
+.h1{background:rgba(132,204,22,.14);color:#a3e635;border:1px solid rgba(132,204,22,.28)}
+.h2{background:rgba(234,179,8,.16);color:#fbbf24;border:1px solid rgba(234,179,8,.3)}
+.h3{background:rgba(249,115,22,.18);color:#fb923c;border:1px solid rgba(249,115,22,.35)}
+.h4{background:rgba(239,68,68,.20);color:#f87171;border:1px solid rgba(239,68,68,.38)}
+.h5{background:rgba(185,28,28,.28);color:#fca5a5;border:1px solid rgba(185,28,28,.45)}
+
+/* tooltip */
+.tip{
+  position:fixed;background:var(--bg3);border:1px solid var(--border2);
+  border-radius:9px;padding:10px 13px;font-size:11px;color:var(--text);
+  pointer-events:none;z-index:999;display:none;box-shadow:0 8px 28px rgba(0,0,0,.6);min-width:170px;
+}
+.tip-title{font-size:12px;font-weight:700;color:var(--shopee);margin-bottom:6px}
+.tip-row{display:flex;justify-content:space-between;gap:14px;margin-bottom:2px;font-size:10px;color:var(--text2)}
+.tip-row span:last-child{font-family:var(--mono);font-weight:600;color:var(--text)}
+
+/* zone color accents */
+.za2{color:#60a5fa}.zhs{color:#a78bfa}.zhv{color:#34d399}.zm2{color:#fb923c}.zbl{color:#f59e0b}
+.th-a2{color:#60a5fa!important}.th-hs{color:#a78bfa!important}.th-hv{color:#34d399!important}.th-m2{color:#fb923c!important}.th-bl{color:#f59e0b!important}
+
+/* ================================================================
+   RESPONSIVE
+================================================================ */
+@media(max-width:1100px){
+  .q-body{grid-template-columns:1fr}
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:720px){
+  .topbar{padding:0 14px}
+  .tb-date,.tb-sep2{display:none}
+  .dash-wrap{padding:14px}
+  .hm-wrap{grid-template-columns:1fr}
+  .hm-side{display:none}
+}
+</style>
 </head>
 <body>
+<div class="shell">
 
-<!-- HEADER -->
-<header class="top-header">
-  <div class="header-left">
-    <svg class="shopee-logo" viewBox="0 0 40 40" fill="none">
-      <rect width="40" height="40" rx="10" fill="#EE4D2D"/>
-      <path d="M20 6C15.58 6 12 9.58 12 14c0 2.3 1 4.38 2.6 5.83C11.3 21.2 9 24.3 9 28h22c0-3.7-2.3-6.8-5.6-8.17C26.99 18.38 28 16.3 28 14c0-4.42-3.58-8-8-8z" fill="white"/>
+<!-- ══ TOPBAR ══ -->
+<div class="topbar">
+  <div class="tb-left">
+    <svg class="tb-logo" viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="8" fill="#EE4D2D"/>
+      <path d="M16 4C12.13 4 9 7.13 9 11c0 1.84.72 3.5 1.9 4.73C8.27 17.1 6.5 19.64 6.5 22.5h19c0-2.86-1.77-5.4-4.4-6.77C22.28 14.5 23 12.84 23 11c0-3.87-3.13-7-7-7z" fill="white"/>
     </svg>
-    <div class="header-text">
-      <span class="header-brand">SHOPEE FULFILLMENT</span>
-      <span class="header-sub">Capacity Dashboard · CAD PE</span>
-    </div>
+    <span class="tb-brand">Shopee Fulfillment</span>
+    <div class="tb-sep"></div>
+    <span class="tb-title">CAD PE · Capacity Dashboard</span>
   </div>
-  <div class="header-center">
-    <span class="header-date" id="headerDate">—</span>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" data-page="dashboard">Dashboard</button>
+    <button class="nav-tab" data-page="heatmap">Heat Map</button>
   </div>
-  <div class="header-right">
-    <div class="health-pill" id="healthPill">
-      <span class="health-dot" id="healthDot"></span>
-      <span id="healthLabel">—</span>
+
+  <div class="tb-right">
+    <span class="tb-date" id="tbDate">—</span>
+    <div class="health-pill">
+      <span class="h-dot" id="hDot"></span>
+      <span id="hLabel">—</span>
     </div>
-    <label class="upload-btn" for="csvInput">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <label class="upload-btn" for="csvMain">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       Importar CSV
     </label>
-    <input type="file" id="csvInput" accept=".csv" hidden />
-  </div>
-</header>
-
-<!-- EMPTY STATE -->
-<div class="empty-banner" id="emptyBanner">
-  <div class="empty-inner">
-    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".4"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-    <p>Importe o CSV do WMS para visualizar o dashboard</p>
-    <label class="upload-btn-lg" for="csvInput">Selecionar arquivo CSV</label>
+    <input type="file" id="csvMain" accept=".csv" hidden/>
   </div>
 </div>
 
-<!-- DASHBOARD -->
-<div class="dashboard" id="dashboard" style="display:none">
-
-  <!-- ██████ QUADRANTE 1 — PEÇAS ██████ -->
-  <section class="quadrant" id="q-pecas">
-    <div class="q-header">
-      <div class="q-title-group">
-        <span class="q-number">01</span>
-        <div>
-          <h2 class="q-title">Peças Armazenadas</h2>
-          <p class="q-sub">Capacidade física de armazenamento</p>
-        </div>
-      </div>
-      <div class="q-badge" id="pecasBadge">—</div>
+<!-- ══ PAGE: DASHBOARD ══ -->
+<div class="page active" id="page-dashboard">
+  <div id="emptyBanner" class="empty-banner">
+    <div class="empty-inner">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".4"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <p>Importe o CSV do WMS para visualizar</p>
+      <label class="upload-btn-lg" for="csvMain">Selecionar arquivo CSV</label>
     </div>
+  </div>
 
-    <!-- Linha 1: KPIs principais -->
-    <div class="kpi-row" id="pecasKpis"></div>
+  <div id="dashContent" style="display:none">
+  <div class="dash-wrap">
 
-    <!-- Linha 2: Capacidade com e sem bloqueado -->
-    <div class="capacity-split">
-      <div class="cap-block cap-total">
-        <div class="cap-label">Capacidade Total</div>
-        <div class="cap-value" id="pecasCapTotal">—</div>
-        <div class="cap-bar-wrap">
-          <div class="cap-bar-seg seg-blk" id="pecasBarBlk"></div>
-          <div class="cap-bar-seg seg-occ" id="pecasBarOcc"></div>
-          <div class="cap-bar-seg seg-avl" id="pecasBarAvl"></div>
+    <!-- ▓▓ Q1 PEÇAS ▓▓ -->
+    <div class="quadrant">
+      <div class="q-head">
+        <div class="q-head-left">
+          <span class="q-num">01</span>
+          <div><div class="q-title">Peças Armazenadas</div><div class="q-sub">Capacidade física de armazenamento</div></div>
         </div>
-        <div class="cap-legend">
-          <span class="leg-item"><span class="leg-dot dot-blk"></span>Bloqueado</span>
-          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado</span>
-          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível</span>
-        </div>
+        <div class="q-badge" id="pecBadge">—</div>
       </div>
-      <div class="cap-divider"></div>
-      <div class="cap-block cap-utilizavel">
-        <div class="cap-label">Capacidade Utilizável <span class="cap-hint">(sem bloqueados)</span></div>
-        <div class="cap-value" id="pecasCapUtil">—</div>
-        <div class="cap-bar-wrap">
-          <div class="cap-bar-seg seg-occ" id="pecasBarOcc2"></div>
-          <div class="cap-bar-seg seg-avl" id="pecasBarAvl2"></div>
-        </div>
-        <div class="cap-legend">
-          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado <span class="leg-pct" id="pecasUtilOccPct">—</span></span>
-          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível <span class="leg-pct" id="pecasUtilAvlPct">—</span></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ██████ QUADRANTE 2 — SKUs ██████ -->
-  <section class="quadrant" id="q-skus">
-    <div class="q-header">
-      <div class="q-title-group">
-        <span class="q-number">02</span>
-        <div>
-          <h2 class="q-title">SKUs</h2>
-          <p class="q-sub">Diversidade e ocupação por referência</p>
-        </div>
-      </div>
-      <div class="q-badge" id="skusBadge">—</div>
-    </div>
-
-    <div class="kpi-row" id="skusKpis"></div>
-
-    <div class="capacity-split">
-      <div class="cap-block cap-total">
-        <div class="cap-label">Capacidade Total de SKUs</div>
-        <div class="cap-value" id="skusCapTotal">—</div>
-        <div class="cap-bar-wrap">
-          <div class="cap-bar-seg seg-blk" id="skusBarBlk"></div>
-          <div class="cap-bar-seg seg-occ" id="skusBarOcc"></div>
-          <div class="cap-bar-seg seg-avl" id="skusBarAvl"></div>
-        </div>
-        <div class="cap-legend">
-          <span class="leg-item"><span class="leg-dot dot-blk"></span>Bloqueado</span>
-          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado</span>
-          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível</span>
-        </div>
-      </div>
-      <div class="cap-divider"></div>
-      <div class="cap-block cap-utilizavel">
-        <div class="cap-label">Capacidade Utilizável <span class="cap-hint">(sem bloqueados)</span></div>
-        <div class="cap-value" id="skusCapUtil">—</div>
-        <div class="cap-bar-wrap">
-          <div class="cap-bar-seg seg-occ" id="skusBarOcc2"></div>
-          <div class="cap-bar-seg seg-avl" id="skusBarAvl2"></div>
-        </div>
-        <div class="cap-legend">
-          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado <span class="leg-pct" id="skusUtilOccPct">—</span></span>
-          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível <span class="leg-pct" id="skusUtilAvlPct">—</span></span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ██████ QUADRANTE 3 — ENDEREÇOS ██████ -->
-  <section class="quadrant" id="q-enderecos">
-    <div class="q-header">
-      <div class="q-title-group">
-        <span class="q-number">03</span>
-        <div>
-          <h2 class="q-title">Endereços</h2>
-          <p class="q-sub">Posições físicas do armazém</p>
-        </div>
-      </div>
-      <div class="q-badge" id="endBadge">—</div>
-    </div>
-
-    <div class="kpi-row" id="endKpis"></div>
-
-    <div class="capacity-split">
-      <div class="cap-block cap-total">
-        <div class="cap-label">Endereços Totais</div>
-        <div class="cap-value" id="endCapTotal">—</div>
-        <div class="cap-bar-wrap">
-          <div class="cap-bar-seg seg-blk" id="endBarBlk"></div>
-          <div class="cap-bar-seg seg-occ" id="endBarOcc"></div>
-          <div class="cap-bar-seg seg-avl" id="endBarAvl"></div>
-        </div>
-        <div class="cap-legend">
-          <span class="leg-item"><span class="leg-dot dot-blk"></span>Bloqueado</span>
-          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado</span>
-          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível</span>
-        </div>
-      </div>
-      <div class="cap-divider"></div>
-      <div class="cap-block cap-utilizavel">
-        <div class="cap-label">Endereços Utilizáveis <span class="cap-hint">(sem bloqueados)</span></div>
-        <div class="cap-value" id="endCapUtil">—</div>
-        <div class="cap-bar-wrap">
-          <div class="cap-bar-seg seg-occ" id="endBarOcc2"></div>
-          <div class="cap-bar-seg seg-avl" id="endBarAvl2"></div>
-        </div>
-        <div class="cap-legend">
-          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado <span class="leg-pct" id="endUtilOccPct">—</span></span>
-          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível <span class="leg-pct" id="endUtilAvlPct">—</span></span>
-        </div>
+      <div class="q-body">
+        <div class="kpi-strip" id="pecKpis"></div>
+        <div class="cap-panel" id="pecCaps"></div>
       </div>
     </div>
 
-    <!-- Breakdown por zona (tabela compacta) -->
-    <div class="zone-table-wrap">
-      <table class="zone-table" id="zoneTable">
-        <thead>
-          <tr>
-            <th>Zona</th>
-            <th>Total</th>
-            <th>Bloqueados</th>
-            <th>Ocupados</th>
-            <th>Disponíveis</th>
-            <th>% Disp.</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="zoneBody"></tbody>
-      </table>
+    <!-- ▓▓ Q2 SKUs ▓▓ -->
+    <div class="quadrant">
+      <div class="q-head">
+        <div class="q-head-left">
+          <span class="q-num">02</span>
+          <div><div class="q-title">SKUs</div><div class="q-sub">Diversidade e ocupação por referência</div></div>
+        </div>
+        <div class="q-badge" id="skuBadge">—</div>
+      </div>
+      <div class="q-body">
+        <div class="kpi-strip" id="skuKpis"></div>
+        <div class="cap-panel" id="skuCaps"></div>
+      </div>
     </div>
-  </section>
 
-</div><!-- /dashboard -->
+    <!-- ▓▓ Q3 ENDEREÇOS ▓▓ -->
+    <div class="quadrant">
+      <div class="q-head">
+        <div class="q-head-left">
+          <span class="q-num">03</span>
+          <div><div class="q-title">Endereços</div><div class="q-sub">Posições físicas do armazém</div></div>
+        </div>
+        <div class="q-badge" id="endBadge">—</div>
+      </div>
+      <div class="q-body">
+        <div class="kpi-strip" id="endKpis"></div>
+        <div class="cap-panel" id="endCaps"></div>
+      </div>
+    </div>
 
-<!-- FOOTER -->
-<footer class="dash-footer" id="dashFooter" style="display:none">
-  <span id="footerUpdate">—</span>
-  <span class="footer-sep">·</span>
-  <span>153.691 endereços · CAD PE</span>
-  <span class="footer-sep">·</span>
-  <span>Shopee Fulfillment Operations</span>
-</footer>
+    <!-- ▓▓ ZONA TABLE ▓▓ -->
+    <div class="zone-section">
+      <div class="zone-section-head">
+        <div><h3>Breakdown por Zona</h3><p>Endereços + Peças · ordenado por % disponível (pior → melhor)</p></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="zt" id="zoneTable">
+          <thead>
+            <tr>
+              <th rowspan="2">Zona</th>
+              <th colspan="4" style="text-align:center;border-bottom:1px solid var(--border);border-left:1px solid var(--border2)">Endereços</th>
+              <th colspan="4" style="text-align:center;border-bottom:1px solid var(--border);border-left:1px solid var(--border2)">Peças</th>
+              <th rowspan="2" class="right">Status</th>
+            </tr>
+            <tr>
+              <th style="border-left:1px solid var(--border2)">Total</th>
+              <th>Bloqueados</th>
+              <th>Ocupados</th>
+              <th>Disponíveis</th>
+              <th style="border-left:1px solid var(--border2)">Lim. Total</th>
+              <th>Bloqueadas</th>
+              <th>Armazend.</th>
+              <th>% Ocup.</th>
+            </tr>
+          </thead>
+          <tbody id="zoneBody"></tbody>
+        </table>
+      </div>
+    </div>
 
-<script src="script.js"></script>
+  </div><!-- dash-wrap -->
+  </div><!-- dashContent -->
+</div><!-- page-dashboard -->
+
+<!-- ══ PAGE: HEAT MAP ══ -->
+<div class="page" id="page-heatmap">
+  <div class="hm-wrap">
+    <!-- sidebar -->
+    <aside class="hm-side">
+      <div>
+        <div class="hm-side-title">Métricas</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="hm-stat">
+            <div class="hm-stat-lbl">Total Peças</div>
+            <div class="hm-stat-val" id="hmStatPec">343.5k</div>
+            <div class="hm-stat-sub">endereços normais</div>
+          </div>
+          <div class="hm-stat">
+            <div class="hm-stat-lbl">Endereços Ativos</div>
+            <div class="hm-stat-val" id="hmStatEnd">47.1k</div>
+            <div class="hm-stat-sub">Disp. + Ocupados</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="hm-side-title">Visualização</div>
+        <div class="toggle-row">
+          <button class="tog ap" id="togP" onclick="hmToggle('pecas')">% Peças</button>
+          <button class="tog" id="togS" onclick="hmToggle('sku')">% SKU</button>
+        </div>
+        <div style="font-size:9px;color:var(--text3);text-align:center;margin-top:4px">clique para alternar</div>
+      </div>
+
+      <div>
+        <div class="hm-side-title">Legenda de Saturação</div>
+        <div class="legend-list">
+          <div class="leg-row"><div class="leg-sq" style="background:#22c55e"></div>0 – 30%</div>
+          <div class="leg-row"><div class="leg-sq" style="background:#84cc16"></div>30 – 50%</div>
+          <div class="leg-row"><div class="leg-sq" style="background:#f59e0b"></div>50 – 70%</div>
+          <div class="leg-row"><div class="leg-sq" style="background:#f97316"></div>70 – 90%</div>
+          <div class="leg-row"><div class="leg-sq" style="background:#ef4444"></div>90 – 100%</div>
+          <div class="leg-row"><div class="leg-sq" style="background:#b91c1c"></div>&gt; 100% Crítico</div>
+        </div>
+      </div>
+
+      <div style="margin-top:auto">
+        <svg width="100%" viewBox="0 0 160 90" fill="none" opacity=".5">
+          <polygon points="80,6 8,38 152,38" stroke="#EE4D2D" stroke-width="1.5" fill="none"/>
+          <rect x="8" y="38" width="144" height="46" stroke="#EE4D2D" stroke-width="1.5" fill="none" rx="1"/>
+          <rect x="60" y="62" width="40" height="22" fill="rgba(238,77,45,.1)" stroke="#EE4D2D" stroke-width="1"/>
+          <rect x="16" y="44" width="26" height="16" fill="rgba(238,77,45,.06)" stroke="rgba(238,77,45,.3)" stroke-width="1"/>
+          <rect x="118" y="44" width="26" height="16" fill="rgba(238,77,45,.06)" stroke="rgba(238,77,45,.3)" stroke-width="1"/>
+          <line x1="0" y1="87" x2="160" y2="87" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+        </svg>
+        <div style="font-size:9px;font-weight:700;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;text-align:center;margin-top:4px">CAD PE · Recife</div>
+      </div>
+    </aside>
+
+    <!-- content -->
+    <div class="hm-content">
+      <div class="hm-content-head">
+        <h2>Mapa de Saturação por Rua <span>somente endereços com status normal (Disponível + Ocupado)</span></h2>
+        <div class="view-badge" id="hmViewBadge">% Saturação — Peças</div>
+      </div>
+      <div class="hm-table-wrap">
+        <table class="hmt" id="hmTable">
+          <thead id="hmThead"></thead>
+          <tbody id="hmBody"></tbody>
+          <tfoot id="hmFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div><!-- page-heatmap -->
+
+</div><!-- shell -->
+
+<!-- Tooltip -->
+<div class="tip" id="tip"></div>
+
+<script>
+/* ================================================================
+   DADOS PRÉ-CALCULADOS DO CSV (CAD PE)
+================================================================ */
+const METRICS = {"end":{"blk":106544,"occ":31804,"avl":15343,"total":153691},"pec":{"limBlk":1526928,"limOcc":463638,"limAvl":216432,"real":343532,"limTotal":2206998},"sku":{"limBlk":674576,"limOcc":209206,"limAvl":93688,"real":87337,"limTotal":977470},"byZona":{"A":{"blk":36401,"occ":0,"avl":0,"limBlkP":546015,"limOccP":0,"limAvlP":0,"realP":0,"limBlkS":254807,"limOccS":0,"limAvlS":0,"realS":0,"total":36401},"A1":{"blk":32800,"occ":0,"avl":0,"limBlkP":492000,"limOccP":0,"limAvlP":0,"realP":0,"limBlkS":229600,"limOccS":0,"limAvlS":0,"realS":0,"total":32800},"A2":{"blk":7639,"occ":26045,"avl":10716,"limBlkP":114585,"limOccP":390675,"limAvlP":160740,"realP":286325,"limBlkS":53473,"limOccS":182315,"limAvlS":75012,"realS":74143,"total":44400},"BL":{"blk":84,"occ":16,"avl":0,"limBlkP":1260,"limOccP":240,"limAvlP":0,"realP":207,"limBlkS":588,"limOccS":112,"limAvlS":0,"realS":73,"total":100},"HS":{"blk":23621,"occ":4452,"avl":4567,"limBlkP":283455,"limOccP":53424,"limAvlP":54804,"realP":31679,"limBlkS":94487,"limOccS":17808,"limAvlS":18268,"realS":8373,"total":32640},"HV":{"blk":5875,"occ":1269,"avl":56,"limBlkP":88122,"limOccP":19035,"limAvlP":840,"realP":25078,"limBlkS":41122,"limOccS":8883,"limAvlS":392,"realS":4704,"total":7200},"M2":{"blk":124,"occ":22,"avl":4,"limBlkP":1491,"limOccP":264,"limAvlP":48,"realP":243,"limBlkS":499,"limOccS":88,"limAvlS":16,"realS":44,"total":150}}};
+
+const HM_DATA = {"zones":["A2","BL","HS","HV","M2"],"ruas":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35],"data":{"A2":{"1":null,"2":null,"3":null,"4":{"pct_pecas":161.45,"pct_sku":43.78,"pecas":9033,"skus":1143,"count":373},"5":{"pct_pecas":183.37,"pct_sku":46.87,"pecas":10672,"skus":1273,"count":388},"6":{"pct_pecas":19.39,"pct_sku":7.36,"pecas":3491,"skus":618,"count":1200},"7":{"pct_pecas":21.58,"pct_sku":13.62,"pecas":3885,"skus":1144,"count":1200},"8":{"pct_pecas":41.05,"pct_sku":12.74,"pecas":7389,"skus":1070,"count":1200},"9":{"pct_pecas":49.47,"pct_sku":13.36,"pecas":8905,"skus":1122,"count":1200},"10":{"pct_pecas":51.16,"pct_sku":17.02,"pecas":9209,"skus":1430,"count":1200},"11":{"pct_pecas":48.39,"pct_sku":29.82,"pecas":8711,"skus":2505,"count":1200},"12":{"pct_pecas":42.78,"pct_sku":28.19,"pecas":7701,"skus":2368,"count":1200},"13":{"pct_pecas":43.73,"pct_sku":17.83,"pecas":7872,"skus":1498,"count":1200},"14":{"pct_pecas":49.3,"pct_sku":32.54,"pecas":8874,"skus":2733,"count":1200},"15":{"pct_pecas":47.24,"pct_sku":28.0,"pecas":8504,"skus":2352,"count":1200},"16":{"pct_pecas":128.08,"pct_sku":35.82,"pecas":23054,"skus":3009,"count":1200},"17":{"pct_pecas":53.41,"pct_sku":32.89,"pecas":9613,"skus":2763,"count":1200},"18":{"pct_pecas":61.48,"pct_sku":36.37,"pecas":11066,"skus":3055,"count":1200},"19":{"pct_pecas":53.88,"pct_sku":33.89,"pecas":9699,"skus":2847,"count":1200},"20":{"pct_pecas":49.23,"pct_sku":28.04,"pecas":8861,"skus":2355,"count":1200},"21":{"pct_pecas":47.29,"pct_sku":31.08,"pecas":8512,"skus":2611,"count":1200},"22":{"pct_pecas":57.38,"pct_sku":37.62,"pecas":10328,"skus":3160,"count":1200},"23":{"pct_pecas":53.63,"pct_sku":35.48,"pecas":9653,"skus":2980,"count":1200},"24":{"pct_pecas":50.88,"pct_sku":34.7,"pecas":9159,"skus":2915,"count":1200},"25":{"pct_pecas":57.94,"pct_sku":38.42,"pecas":10430,"skus":3227,"count":1200},"26":{"pct_pecas":50.17,"pct_sku":33.35,"pecas":9031,"skus":2801,"count":1200},"27":{"pct_pecas":47.94,"pct_sku":32.52,"pecas":8629,"skus":2732,"count":1200},"28":{"pct_pecas":48.52,"pct_sku":34.63,"pecas":8734,"skus":2909,"count":1200},"29":{"pct_pecas":39.32,"pct_sku":29.7,"pecas":7078,"skus":2495,"count":1200},"30":{"pct_pecas":36.03,"pct_sku":25.07,"pecas":6486,"skus":2106,"count":1200},"31":{"pct_pecas":51.69,"pct_sku":35.01,"pecas":9305,"skus":2941,"count":1200},"32":{"pct_pecas":46.72,"pct_sku":31.92,"pecas":8409,"skus":2681,"count":1200},"33":{"pct_pecas":43.34,"pct_sku":30.32,"pecas":7802,"skus":2547,"count":1200},"34":{"pct_pecas":39.84,"pct_sku":26.6,"pecas":7172,"skus":2234,"count":1200},"35":{"pct_pecas":50.32,"pct_sku":29.99,"pecas":9058,"skus":2519,"count":1200}},"BL":{"1":{"pct_pecas":86.25,"pct_sku":65.18,"pecas":207,"skus":73,"count":16},"2":null,"3":null,"4":null,"5":null,"6":null,"7":null,"8":null,"9":null,"10":null,"11":null,"12":null,"13":null,"14":null,"15":null,"16":null,"17":null,"18":null,"19":null,"20":null,"21":null,"22":null,"23":null,"24":null,"25":null,"26":null,"27":null,"28":null,"29":null,"30":null,"31":null,"32":null,"33":null,"34":null,"35":null},"HS":{"1":null,"2":{"pct_pecas":27.37,"pct_sku":23.1,"pecas":2759,"skus":776,"count":840},"3":{"pct_pecas":26.62,"pct_sku":20.54,"pecas":2683,"skus":690,"count":840},"4":{"pct_pecas":26.69,"pct_sku":19.76,"pecas":2690,"skus":664,"count":840},"5":{"pct_pecas":18.08,"pct_sku":15.6,"pecas":1822,"skus":524,"count":840},"6":{"pct_pecas":24.06,"pct_sku":18.39,"pecas":2425,"skus":618,"count":840},"7":{"pct_pecas":16.79,"pct_sku":15.21,"pecas":1692,"skus":511,"count":840},"8":{"pct_pecas":18.69,"pct_sku":15.86,"pecas":1884,"skus":533,"count":840},"9":{"pct_pecas":25.52,"pct_sku":20.92,"pecas":2572,"skus":703,"count":840},"10":{"pct_pecas":17.62,"pct_sku":15.98,"pecas":1776,"skus":537,"count":840},"11":{"pct_pecas":140.61,"pct_sku":75.97,"pecas":1738,"skus":313,"count":103},"12":{"pct_pecas":43.0,"pct_sku":34.17,"pecas":774,"skus":205,"count":150},"13":{"pct_pecas":89.81,"pct_sku":59.44,"pecas":970,"skus":214,"count":90},"14":{"pct_pecas":59.55,"pct_sku":45.79,"pecas":636,"skus":163,"count":89},"15":{"pct_pecas":85.14,"pct_sku":66.3,"pecas":705,"skus":183,"count":69},"16":{"pct_pecas":73.63,"pct_sku":70.52,"pecas":592,"skus":189,"count":67},"17":{"pct_pecas":73.81,"pct_sku":71.03,"pecas":558,"skus":179,"count":63},"18":{"pct_pecas":63.01,"pct_sku":46.58,"pecas":552,"skus":136,"count":73},"19":{"pct_pecas":79.98,"pct_sku":63.19,"pecas":691,"skus":182,"count":72},"20":{"pct_pecas":78.67,"pct_sku":57.33,"pecas":708,"skus":172,"count":75},"21":{"pct_pecas":74.5,"pct_sku":62.95,"pecas":742,"skus":209,"count":83},"22":{"pct_pecas":71.06,"pct_sku":61.15,"pecas":631,"skus":181,"count":74},"23":{"pct_pecas":69.07,"pct_sku":59.44,"pecas":746,"skus":214,"count":90},"24":{"pct_pecas":62.64,"pct_sku":44.79,"pecas":902,"skus":215,"count":120},"25":{"pct_pecas":78.06,"pct_sku":25.83,"pecas":281,"skus":31,"count":30},"26":{"pct_pecas":10.14,"pct_sku":5.62,"pecas":146,"skus":27,"count":120},"27":{"pct_pecas":0.19,"pct_sku":0.58,"pecas":2,"skus":2,"count":86},"28":null,"29":null,"30":null,"31":null,"32":{"pct_pecas":0,"pct_sku":0,"pecas":0,"skus":0,"count":1},"33":null,"34":{"pct_pecas":0,"pct_sku":0,"pecas":0,"skus":0,"count":2},"35":{"pct_pecas":8.33,"pct_sku":25.0,"pecas":2,"skus":2,"count":2}},"HV":{"1":{"pct_pecas":122.16,"pct_sku":49.47,"pecas":4911,"skus":928,"count":268},"2":{"pct_pecas":126.45,"pct_sku":50.23,"pecas":9332,"skus":1730,"count":492},"3":{"pct_pecas":127.85,"pct_sku":51.73,"pecas":10835,"skus":2046,"count":565},"4":null,"5":null,"6":null,"7":null,"8":null,"9":null,"10":null,"11":null,"12":null,"13":null,"14":null,"15":null,"16":null,"17":null,"18":null,"19":null,"20":null,"21":null,"22":null,"23":null,"24":null,"25":null,"26":null,"27":null,"28":null,"29":null,"30":null,"31":null,"32":null,"33":null,"34":null,"35":null},"M2":{"1":null,"2":{"pct_pecas":77.88,"pct_sku":42.31,"pecas":243,"skus":44,"count":26},"3":null,"4":null,"5":null,"6":null,"7":null,"8":null,"9":null,"10":null,"11":null,"12":null,"13":null,"14":null,"15":null,"16":null,"17":null,"18":null,"19":null,"20":null,"21":null,"22":null,"23":null,"24":null,"25":null,"26":null,"27":null,"28":null,"29":null,"30":null,"31":null,"32":null,"33":null,"34":null,"35":null}},"totals":{"A2":{"pct_pecas":57.06,"pct_sku":29.52},"BL":{"pct_pecas":86.25,"pct_sku":65.18},"HS":{"pct_pecas":46.99,"pct_sku":35.9},"HV":{"pct_pecas":125.49,"pct_sku":50.48},"M2":{"pct_pecas":77.88,"pct_sku":42.31}}};
+
+/* ================================================================
+   HELPERS
+================================================================ */
+const N  = n => Math.round(n).toLocaleString('pt-BR');
+const P  = (v,t) => t>0 ? (v/t*100).toFixed(1)+'%' : '0%';
+const $  = id => document.getElementById(id);
+const el = (tag,cls,html) => { const e=document.createElement(tag); if(cls) e.className=cls; if(html) e.innerHTML=html; return e; };
+
+/* ================================================================
+   NAVIGATION
+================================================================ */
+document.querySelectorAll('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    $('page-'+btn.dataset.page).classList.add('active');
+  });
+});
+
+/* ================================================================
+   CSV IMPORT
+================================================================ */
+$('csvMain').addEventListener('change', e => {
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const text=ev.target.result;
+    processMainCSV(text);
+    processHmCSV(text);
+  };
+  r.readAsText(f,'UTF-8'); e.target.value='';
+});
+
+/* ================================================================
+   DATE
+================================================================ */
+$('tbDate').textContent = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
+
+/* ================================================================
+   RENDER DASHBOARD (from pre-baked data or fresh CSV)
+================================================================ */
+function renderDashboard(m) {
+  $('emptyBanner').style.display='none';
+  $('dashContent').style.display='block';
+
+  // Health
+  const e=m.end; const avlUtil=e.occ+e.avl>0? e.avl/(e.occ+e.avl)*100:0;
+  let hcls,hlbl;
+  if(avlUtil>20){hcls='g';hlbl='Saudável'} else if(avlUtil>=10){hcls='y';hlbl='Atenção'} else{hcls='r';hlbl='Crítico'}
+  $('hDot').className='h-dot '+hcls; $('hLabel').textContent=hlbl;
+
+  renderQ('pec','pecKpis','pecCaps','pecBadge', m.pec);
+  renderQ('sku','skuKpis','skuCaps','skuBadge', m.sku);
+  renderQEnd('endKpis','endCaps','endBadge', m.end);
+  renderZoneTable(m.byZona);
+}
+
+function renderQ(type, kpiId, capId, badgeId, d) {
+  const util = d.limOcc + d.limAvl;
+  const isP  = type === 'pec';
+  const unit = isP ? '' : '';
+
+  $( badgeId).textContent = P(d.real, d.limTotal) + ' ocupado';
+
+  $( kpiId).innerHTML = [
+    {l:'Limite Total', v:d.limTotal, p:'100% capacidade', cls:'k-tot'},
+    {l:'Bloqueado',    v:d.limBlk,   p:P(d.limBlk,d.limTotal), cls:'k-blk'},
+    {l: isP?'Peças Armazend.':'SKUs Ativos', v:d.real, p:P(d.real,util)+' do utilizável', cls:'k-occ'},
+    {l:'Disponível',  v:d.limAvl,   p:P(d.limAvl,util)+' do utilizável', cls:'k-avl'},
+  ].map(k=>`<div class="kpi-box ${k.cls}"><div class="kl">${k.l}</div><div class="kv">${N(k.v)}</div><div class="kp">${k.p}</div></div>`).join('');
+
+  const blkW = d.limTotal>0? (d.limBlk/d.limTotal*100).toFixed(1)+'%':'0%';
+  const occW = d.limTotal>0? (d.real/d.limTotal*100).toFixed(1)+'%':'0%';
+  const avlW = d.limTotal>0? (d.limAvl/d.limTotal*100).toFixed(1)+'%':'0%';
+  const oW2  = util>0? (d.real/util*100).toFixed(1)+'%':'0%';
+  const aW2  = util>0? (d.limAvl/util*100).toFixed(1)+'%':'0%';
+
+  $( capId).innerHTML=`
+    <div class="cap-row">
+      <div class="cap-row-head">
+        <span class="cap-row-label">Capacidade Total</span>
+        <span class="cap-row-val">${N(d.limTotal)}</span>
+      </div>
+      <div class="cap-bar"><div class="cb-blk" style="width:${blkW}"></div><div class="cb-occ" style="width:${occW}"></div><div class="cb-avl" style="width:${avlW}"></div></div>
+      <div class="cap-leg">
+        <span class="cl-item"><span class="cl-dot blk"></span>Bloqueado <span class="cl-pct">${P(d.limBlk,d.limTotal)}</span></span>
+        <span class="cl-item"><span class="cl-dot occ"></span>Ocupado <span class="cl-pct">${P(d.real,d.limTotal)}</span></span>
+        <span class="cl-item"><span class="cl-dot avl"></span>Disponível <span class="cl-pct">${P(d.limAvl,d.limTotal)}</span></span>
+      </div>
+    </div>
+    <div class="cap-row">
+      <div class="cap-row-head">
+        <span class="cap-row-label">Capacidade Utilizável <span style="font-weight:500;font-size:10px;color:var(--text3)">(sem bloqueados)</span></span>
+        <span class="cap-row-val">${N(util)}</span>
+      </div>
+      <div class="cap-bar"><div class="cb-occ" style="width:${oW2}"></div><div class="cb-avl" style="width:${aW2}"></div></div>
+      <div class="cap-leg">
+        <span class="cl-item"><span class="cl-dot occ"></span>Ocupado <span class="cl-pct">${P(d.real,util)}</span></span>
+        <span class="cl-item"><span class="cl-dot avl"></span>Disponível <span class="cl-pct">${P(d.limAvl,util)}</span></span>
+      </div>
+    </div>`;
+}
+
+function renderQEnd(kpiId, capId, badgeId, e) {
+  const util = e.occ + e.avl;
+  $( badgeId).textContent = P(e.occ, e.total) + ' ocupado';
+
+  $( kpiId).innerHTML = [
+    {l:'Total Endereços', v:e.total, p:'posições cadastradas', cls:'k-tot'},
+    {l:'Bloqueados',      v:e.blk,   p:P(e.blk,e.total), cls:'k-blk'},
+    {l:'Ocupados',        v:e.occ,   p:P(e.occ,util)+' do utilizável', cls:'k-occ'},
+    {l:'Disponíveis',     v:e.avl,   p:P(e.avl,util)+' do utilizável', cls:'k-avl'},
+  ].map(k=>`<div class="kpi-box ${k.cls}"><div class="kl">${k.l}</div><div class="kv">${N(k.v)}</div><div class="kp">${k.p}</div></div>`).join('');
+
+  const blkW=(e.total>0?e.blk/e.total*100:0).toFixed(1)+'%';
+  const occW=(e.total>0?e.occ/e.total*100:0).toFixed(1)+'%';
+  const avlW=(e.total>0?e.avl/e.total*100:0).toFixed(1)+'%';
+  const oW2 =(util>0?e.occ/util*100:0).toFixed(1)+'%';
+  const aW2 =(util>0?e.avl/util*100:0).toFixed(1)+'%';
+
+  $( capId).innerHTML=`
+    <div class="cap-row">
+      <div class="cap-row-head"><span class="cap-row-label">Endereços Totais</span><span class="cap-row-val">${N(e.total)}</span></div>
+      <div class="cap-bar"><div class="cb-blk" style="width:${blkW}"></div><div class="cb-occ" style="width:${occW}"></div><div class="cb-avl" style="width:${avlW}"></div></div>
+      <div class="cap-leg">
+        <span class="cl-item"><span class="cl-dot blk"></span>Bloqueado <span class="cl-pct">${P(e.blk,e.total)}</span></span>
+        <span class="cl-item"><span class="cl-dot occ"></span>Ocupado <span class="cl-pct">${P(e.occ,e.total)}</span></span>
+        <span class="cl-item"><span class="cl-dot avl"></span>Disponível <span class="cl-pct">${P(e.avl,e.total)}</span></span>
+      </div>
+    </div>
+    <div class="cap-row">
+      <div class="cap-row-head"><span class="cap-row-label">Endereços Utilizáveis <span style="font-weight:500;font-size:10px;color:var(--text3)">(sem bloqueados)</span></span><span class="cap-row-val">${N(util)}</span></div>
+      <div class="cap-bar"><div class="cb-occ" style="width:${oW2}"></div><div class="cb-avl" style="width:${aW2}"></div></div>
+      <div class="cap-leg">
+        <span class="cl-item"><span class="cl-dot occ"></span>Ocupado <span class="cl-pct">${P(e.occ,util)}</span></span>
+        <span class="cl-item"><span class="cl-dot avl"></span>Disponível <span class="cl-pct">${P(e.avl,util)}</span></span>
+      </div>
+    </div>`;
+}
+
+function renderZoneTable(bz) {
+  const sorted = Object.entries(bz).sort((a,b)=>{
+    const aA=a[1].total>0?a[1].avl/a[1].total:0;
+    const bA=b[1].total>0?b[1].avl/b[1].total:0;
+    return aA-bA;
+  });
+
+  $('zoneBody').innerHTML = sorted.map(([zona,d])=>{
+    const avlPct = d.total>0? d.avl/d.total*100:0;
+    const blkPct = d.total>0? d.blk/d.total*100:0;
+    const occPct = d.total>0? d.occ/d.total*100:0;
+    const util   = d.limOccP + d.limAvlP;
+    const pecOccPct = util>0? d.realP/util*100:0;
+
+    let sc; if(avlPct>20) sc='ok'; else if(avlPct>=5) sc='att'; else sc='cri';
+    const barC = sc==='cri'?'var(--blk)': sc==='att'?'var(--warn)':'var(--avl)';
+
+    return `<tr>
+      <td class="zona-name">${zona}</td>
+      <td class="mono" style="border-left:1px solid var(--border2)">${N(d.total)}</td>
+      <td class="mono" style="color:var(--blk)">${N(d.blk)} <span style="font-size:10px;color:var(--text3)">(${blkPct.toFixed(0)}%)</span></td>
+      <td class="mono" style="color:var(--occ)">${N(d.occ)} <span style="font-size:10px;color:var(--text3)">(${occPct.toFixed(0)}%)</span></td>
+      <td class="mono">
+        <span class="mini-bar"><span class="mini-fill" style="width:${Math.min(avlPct,100).toFixed(0)}%;background:${barC}"></span></span>
+        <span style="color:${barC};font-weight:700">${avlPct.toFixed(1)}%</span>
+      </td>
+      <td class="mono right" style="border-left:1px solid var(--border2)">${N(d.limBlkP+d.limOccP+d.limAvlP)}</td>
+      <td class="mono right" style="color:var(--blk)">${N(d.limBlkP)}</td>
+      <td class="mono right" style="color:var(--occ)">${N(d.realP)}</td>
+      <td class="mono right">${pecOccPct.toFixed(1)}%</td>
+      <td class="right"><span class="sp ${sc}">${sc==='ok'?'Saudável':sc==='att'?'Atenção':'Crítico'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ================================================================
+   PROCESS CSV → DASHBOARD
+================================================================ */
+function processMainCSV(text) {
+  const rows = Papa.parse(text,{header:true,skipEmptyLines:true,transformHeader:h=>h.trim()}).data;
+  if(!rows.length) return;
+
+  const pec={limBlk:0,limOcc:0,limAvl:0,real:0};
+  const sku={limBlk:0,limOcc:0,limAvl:0,real:0};
+  const end={blk:0,occ:0,avl:0};
+  const bz={};
+
+  rows.forEach(r=>{
+    const st=String(r['Status End']||'').trim();
+    const zona=String(r['Zona']||'N/A').trim();
+    const lp=pn(r['Limite Peças p/Arm']); const rp=pn(r['Qtds Peças Real']);
+    const ls=pn(r["Limite Sku's p/Arm"]);  const rs=pn(r['Qtds SKU Real']);
+    if(!bz[zona]) bz[zona]={blk:0,occ:0,avl:0,limBlkP:0,limOccP:0,limAvlP:0,realP:0,limBlkS:0,limOccS:0,limAvlS:0,realS:0,total:0};
+    const z=bz[zona];
+    if(st==='Bloqueado'){end.blk++;z.blk++;pec.limBlk+=lp;sku.limBlk+=ls;z.limBlkP+=lp;z.limBlkS+=ls;}
+    else if(st==='Ocupado'){end.occ++;z.occ++;pec.limOcc+=lp;pec.real+=rp;sku.limOcc+=ls;sku.real+=rs;z.limOccP+=lp;z.realP+=rp;z.limOccS+=ls;z.realS+=rs;}
+    else{end.avl++;z.avl++;pec.limAvl+=lp;sku.limAvl+=ls;z.limAvlP+=lp;z.limAvlS+=ls;}
+    z.total++;
+  });
+  end.total=end.blk+end.occ+end.avl;
+  pec.limTotal=pec.limBlk+pec.limOcc+pec.limAvl;
+  sku.limTotal=sku.limBlk+sku.limOcc+sku.limAvl;
+  renderDashboard({end,pec,sku,byZona:bz});
+}
+
+/* ================================================================
+   HEAT MAP ENGINE
+================================================================ */
+let hmMode = 'pecas';
+let HM = JSON.parse(JSON.stringify(HM_DATA)); // mutable copy
+
+function hmToggle(mode) {
+  hmMode = mode;
+  $('togP').className='tog'+(mode==='pecas'?' ap':'');
+  $('togS').className='tog'+(mode==='sku'?' as':'');
+  $('hmViewBadge').textContent='% Saturação — '+(mode==='pecas'?'Peças':'SKU');
+  buildHmTable();
+}
+
+function hcls(v) {
+  if(v===null) return null;
+  if(v>100) return 'h5';
+  if(v>=90)  return 'h4';
+  if(v>=70)  return 'h3';
+  if(v>=50)  return 'h2';
+  if(v>=30)  return 'h1';
+  return 'h0';
+}
+function fmtPct(v){ return v===null?'':v.toFixed(1).replace('.',',')+'%' }
+
+const zoneColorMap={A2:'th-a2',HS:'th-hs',HV:'th-hv',M2:'th-m2',BL:'th-bl'};
+
+function buildHmTable() {
+  const {zones, ruas, data, totals} = HM;
+
+  // Header
+  $('hmThead').innerHTML=`
+    <tr>
+      <th rowspan="2">Rua</th>
+      ${zones.map((z,i)=>`<th colspan="2" class="zone-hg ${zoneColorMap[z]||''}">${z}</th>`).join('')}
+    </tr>
+    <tr>
+      ${zones.map((z,i)=>`<th class="${i===0?'zone-sep':''}">% Unit</th><th>% SKU</th>`).join('')}
+    </tr>`;
+
+  // Body — only ruas with at least one zone having data
+  let html=''; let totalEnd=0;
+  for(const rua of ruas){
+    const hasData=zones.some(z=>data[z][rua]!==null);
+    if(!hasData) continue;
+    html+=`<tr><td>Rua ${rua}</td>`;
+    zones.forEach((z,zi)=>{
+      const d=data[z][rua];
+      const sep=zi===0?' class="zone-sep"':'';
+      if(!d){
+        html+=`<td${sep}><span class="null-cell">—</span></td><td><span class="null-cell">—</span></td>`;
+        return;
+      }
+      totalEnd+=d.count;
+      const vP=d.pct_pecas, vS=d.pct_sku;
+      const cP=hcls(vP), cS=hcls(vS);
+      const activeP=hmMode==='pecas'?'opacity:1':'opacity:.2';
+      const activeS=hmMode==='sku'?'opacity:1':'opacity:.2';
+      html+=`<td${sep}><span class="hc ${cP}" style="${activeP}" data-z="${z}" data-r="${rua}" data-type="pecas">${fmtPct(vP)}</span></td>`;
+      html+=`<td><span class="hc ${cS}" style="${activeS}" data-z="${z}" data-r="${rua}" data-type="sku">${fmtPct(vS)}</span></td>`;
+    });
+    html+='</tr>';
+  }
+  $('hmBody').innerHTML=html;
+
+  // Footer
+  let fhtml=`<tr><td>TOTAL</td>`;
+  zones.forEach((z,zi)=>{
+    const t=totals[z];
+    const sep=zi===0?' class="zone-sep"':'';
+    fhtml+=`<td${sep}><span class="total-chip">${fmtPct(t.pct_pecas)}</span></td>`;
+    fhtml+=`<td><span class="total-chip">${fmtPct(t.pct_sku)}</span></td>`;
+  });
+  fhtml+='</tr>';
+  $('hmFoot').innerHTML=fhtml;
+
+  // Stats
+  $('hmStatPec').textContent=(343532/1000).toFixed(1)+'k';
+  $('hmStatEnd').textContent=(47147/1000).toFixed(1)+'k';
+
+  attachHmTooltips();
+}
+
+function attachHmTooltips(){
+  const tip=$('tip');
+  document.querySelectorAll('.hc').forEach(el=>{
+    el.addEventListener('mouseenter',e=>{
+      const z=el.dataset.z, r=el.dataset.r;
+      const d=HM.data[z][r]; if(!d) return;
+      tip.innerHTML=`<div class="tip-title">${z} — Rua ${r}</div>
+        <div class="tip-row"><span>% Peças</span><span>${fmtPct(d.pct_pecas)}</span></div>
+        <div class="tip-row"><span>% SKU</span><span>${fmtPct(d.pct_sku)}</span></div>
+        <div class="tip-row"><span>Peças</span><span>${d.pecas.toLocaleString('pt-BR')}</span></div>
+        <div class="tip-row"><span>SKUs</span><span>${d.skus.toLocaleString('pt-BR')}</span></div>
+        <div class="tip-row"><span>Endereços</span><span>${d.count.toLocaleString('pt-BR')}</span></div>`;
+      tip.style.display='block';
+    });
+    el.addEventListener('mousemove',e=>{
+      tip.style.left=Math.min(e.clientX+14,window.innerWidth-190)+'px';
+      tip.style.top=Math.max(10,e.clientY-60)+'px';
+    });
+    el.addEventListener('mouseleave',()=>{ tip.style.display='none'; });
+  });
+}
+
+/* ================================================================
+   PROCESS CSV → HEAT MAP
+================================================================ */
+function processHmCSV(text) {
+  const rows=Papa.parse(text,{header:true,skipEmptyLines:true,transformHeader:h=>h.trim()}).data;
+  const normal=rows.filter(r=>['Disponivel','Ocupado'].includes(String(r['Status End']||'').trim()));
+  if(!normal.length) return;
+
+  const agg={};
+  for(const r of normal){
+    const zona=String(r['Zona']||'').trim();
+    const rua2=Math.round(pn(String(r['Rua2']||'0')));
+    if(!zona||!rua2) continue;
+    const key=`${zona}__${rua2}`;
+    if(!agg[key]) agg[key]={zona,rua2,ps:0,lp:0,ss:0,ls:0,cnt:0};
+    agg[key].ps+=pn(r['Qtds Peças Real']);
+    agg[key].lp+=pn(r['Limite Peças p/Arm'])||15;
+    agg[key].ss+=pn(r['Qtds SKU Real']);
+    agg[key].ls+=pn(r["Limite Sku's p/Arm"])||7;
+    agg[key].cnt++;
+  }
+
+  const zones=[...new Set(Object.values(agg).map(v=>v.zona))].sort();
+  const ruas=[...new Set(Object.values(agg).map(v=>v.rua2))].sort((a,b)=>a-b);
+  const data={}; zones.forEach(z=>{data[z]={};ruas.forEach(r=>{data[z][r]=null;});});
+  let totPec=0;
+  for(const v of Object.values(agg)){
+    data[v.zona][v.rua2]={pct_pecas:+(v.lp>0?v.ps/v.lp*100:0).toFixed(2),pct_sku:+(v.ls>0?v.ss/v.ls*100:0).toFixed(2),pecas:Math.round(v.ps),skus:Math.round(v.ss),count:v.cnt};
+    totPec+=v.ps;
+  }
+  const totals={};
+  zones.forEach(z=>{
+    const vals=ruas.map(r=>data[z][r]).filter(Boolean);
+    totals[z]={pct_pecas:vals.length?+(vals.reduce((s,v)=>s+v.pct_pecas,0)/vals.length).toFixed(2):0,pct_sku:vals.length?+(vals.reduce((s,v)=>s+v.pct_sku,0)/vals.length).toFixed(2):0};
+  });
+
+  HM={zones,ruas,data,totals};
+  buildHmTable();
+  $('hmStatPec').textContent=(totPec/1000).toFixed(1)+'k';
+  $('hmStatEnd').textContent=(normal.length/1000).toFixed(1)+'k';
+}
+
+/* ================================================================
+   PARSE NUMBER (BR format)
+================================================================ */
+function pn(v){
+  if(!v&&v!==0) return 0;
+  const s=String(v).trim().replace(/\./g,'').replace(',','.');
+  return parseFloat(s)||0;
+}
+
+/* ================================================================
+   BOOT — render from pre-baked data
+================================================================ */
+renderDashboard(METRICS);
+buildHmTable();
+</script>
 </body>
 </html>
