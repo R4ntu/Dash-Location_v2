@@ -3,365 +3,222 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shopee Fulfillment | Executive Capacity Dashboard</title>
-
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-
+  <title>Shopee Fulfillment | Capacity Dashboard — CAD PE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-<!-- ========== SIDEBAR ========== -->
-<aside class="sidebar" id="sidebar">
-  <div class="sidebar-header">
-    <div class="logo-wrap">
-      <svg class="shopee-logo" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="48" height="48" rx="12" fill="#EE4D2D"/>
-        <path d="M24 8C19.03 8 15 12.03 15 17C15 19.76 16.21 22.23 18.12 23.9C14.54 25.46 12 28.96 12 33H36C36 28.96 33.46 25.46 29.88 23.9C31.79 22.23 33 19.76 33 17C33 12.03 28.97 8 24 8Z" fill="white"/>
-      </svg>
-      <div class="logo-text">
-        <span class="brand">SHOPEE</span>
-        <span class="sub">FULFILLMENT</span>
-      </div>
-    </div>
-    <button class="sidebar-toggle" id="sidebarToggle" title="Retrair sidebar">
-      <i class="fa fa-bars"></i>
-    </button>
-  </div>
-
-  <nav class="sidebar-nav">
-    <a href="#" class="nav-item active" data-screen="executive">
-      <i class="fa fa-home"></i><span>Visão Executiva</span>
-    </a>
-    <a href="#" class="nav-item" data-screen="heatmap">
-      <i class="fa fa-fire"></i><span>Heat Map</span>
-    </a>
-    <a href="#" class="nav-item" data-screen="warehouse">
-      <i class="fa fa-boxes-stacked"></i><span>Ocupação por Zona</span>
-    </a>
-    <a href="#" class="nav-item" data-screen="capacity">
-      <i class="fa fa-chart-bar"></i><span>Capacidade</span>
-    </a>
-    <a href="#" class="nav-item" data-screen="alerts">
-      <i class="fa fa-bell"></i><span>Alertas Operacionais</span>
-      <span class="badge-alert" id="alertBadge" style="display:none">0</span>
-    </a>
-    <a href="#" class="nav-item" data-screen="trend">
-      <i class="fa fa-chart-line"></i><span>Tendência</span>
-    </a>
-    <a href="#" class="nav-item" data-screen="settings">
-      <i class="fa fa-gear"></i><span>Configurações</span>
-    </a>
-  </nav>
-
-  <div class="sidebar-footer">
-    <div class="update-info">
-      <i class="fa fa-circle-dot pulse-dot"></i>
-      <span id="lastUpdate">Aguardando dados</span>
+<!-- HEADER -->
+<header class="top-header">
+  <div class="header-left">
+    <svg class="shopee-logo" viewBox="0 0 40 40" fill="none">
+      <rect width="40" height="40" rx="10" fill="#EE4D2D"/>
+      <path d="M20 6C15.58 6 12 9.58 12 14c0 2.3 1 4.38 2.6 5.83C11.3 21.2 9 24.3 9 28h22c0-3.7-2.3-6.8-5.6-8.17C26.99 18.38 28 16.3 28 14c0-4.42-3.58-8-8-8z" fill="white"/>
+    </svg>
+    <div class="header-text">
+      <span class="header-brand">SHOPEE FULFILLMENT</span>
+      <span class="header-sub">Capacity Dashboard · CAD PE</span>
     </div>
   </div>
-</aside>
-
-<!-- ========== MAIN CONTENT ========== -->
-<main class="main-content" id="mainContent">
-
-  <!-- TOP BAR -->
-  <header class="topbar">
-    <div class="topbar-title">
-      <h1>Executive Capacity Dashboard <span class="cad-badge">CAD PE</span></h1>
-      <p class="topbar-subtitle">Ocupação e Capacidade em Tempo Real — <span id="totalLocLabel">—</span> endereços</p>
+  <div class="header-center">
+    <span class="header-date" id="headerDate">—</span>
+  </div>
+  <div class="header-right">
+    <div class="health-pill" id="healthPill">
+      <span class="health-dot" id="healthDot"></span>
+      <span id="healthLabel">—</span>
     </div>
-    <div class="topbar-actions">
-      <label class="btn-csv" for="csvInput">
-        <i class="fa fa-upload"></i> Atualizar CSV
-      </label>
-      <input type="file" id="csvInput" accept=".csv" hidden />
-    </div>
-  </header>
+    <label class="upload-btn" for="csvInput">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Importar CSV
+    </label>
+    <input type="file" id="csvInput" accept=".csv" hidden />
+  </div>
+</header>
 
-  <!-- ====== SCREEN: EXECUTIVE ====== -->
-  <section class="screen active" id="screen-executive">
+<!-- EMPTY STATE -->
+<div class="empty-banner" id="emptyBanner">
+  <div class="empty-inner">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".4"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    <p>Importe o CSV do WMS para visualizar o dashboard</p>
+    <label class="upload-btn-lg" for="csvInput">Selecionar arquivo CSV</label>
+  </div>
+</div>
 
-    <!-- KPI CARDS -->
-    <div class="kpi-grid" id="kpiGrid">
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard" style="display:none">
 
-      <div class="kpi-card" data-kpi="total">
-        <div class="kpi-icon"><i class="fa fa-warehouse"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-label">Total de Endereços</div>
-          <div class="kpi-value" id="kpiTotal">—</div>
-          <div class="kpi-sub">posições cadastradas</div>
+  <!-- ██████ QUADRANTE 1 — PEÇAS ██████ -->
+  <section class="quadrant" id="q-pecas">
+    <div class="q-header">
+      <div class="q-title-group">
+        <span class="q-number">01</span>
+        <div>
+          <h2 class="q-title">Peças Armazenadas</h2>
+          <p class="q-sub">Capacidade física de armazenamento</p>
         </div>
       </div>
-
-      <div class="kpi-card occupied" data-kpi="occupied">
-        <div class="kpi-icon"><i class="fa fa-cube"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-label">Endereços Ocupados</div>
-          <div class="kpi-value" id="kpiOccupied">—</div>
-          <div class="kpi-sub"><span id="kpiOccupiedPct">—</span> do total</div>
-        </div>
-      </div>
-
-      <div class="kpi-card blocked" data-kpi="blocked">
-        <div class="kpi-icon"><i class="fa fa-ban"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-label">Endereços Bloqueados</div>
-          <div class="kpi-value" id="kpiBlocked">—</div>
-          <div class="kpi-sub"><span id="kpiBlockedPct">—</span> do total</div>
-        </div>
-      </div>
-
-      <div class="kpi-card available" data-kpi="available">
-        <div class="kpi-icon"><i class="fa fa-square-check"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-label">Endereços Disponíveis</div>
-          <div class="kpi-value" id="kpiAvailable">—</div>
-          <div class="kpi-sub"><span id="kpiAvailablePct">—</span> do total</div>
-        </div>
-      </div>
-
-      <div class="kpi-card usable" data-kpi="usable">
-        <div class="kpi-icon"><i class="fa fa-bolt"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-label">Capacidade Utilizável</div>
-          <div class="kpi-value" id="kpiUsable">—</div>
-          <div class="kpi-sub"><span id="kpiUsablePct">—</span> · Ocupado + Disponível</div>
-        </div>
-      </div>
-
-      <div class="kpi-card loss" data-kpi="loss">
-        <div class="kpi-icon"><i class="fa fa-triangle-exclamation"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-label">Perda de Capacidade</div>
-          <div class="kpi-value" id="kpiLoss">—</div>
-          <div class="kpi-sub"><span id="kpiLossPct">—</span> · endereços bloqueados</div>
-        </div>
-      </div>
-
-      <div class="kpi-card recoverable" data-kpi="recoverable">
-        <div class="kpi-icon"><i class="fa fa-recycle"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-label">Capacidade Recuperável</div>
-          <div class="kpi-value" id="kpiRecoverable">—</div>
-          <div class="kpi-sub" id="kpiRecoverableSub">est. 30% dos bloqueados</div>
-        </div>
-      </div>
-
-      <div class="kpi-card health" data-kpi="health">
-        <div class="kpi-icon"><i class="fa fa-heart-pulse"></i></div>
-        <div class="kpi-body">
-          <div class="kpi-label">Health Score</div>
-          <div class="kpi-value" id="kpiHealth">—</div>
-          <div class="kpi-sub" id="kpiHealthLabel">—</div>
-        </div>
-      </div>
-
+      <div class="q-badge" id="pecasBadge">—</div>
     </div>
 
-    <!-- CHARTS ROW 1 -->
-    <div class="charts-row">
-      <div class="chart-card donut-card">
-        <div class="chart-title"><i class="fa fa-chart-pie"></i> Distribuição Geral</div>
-        <div class="donut-wrap">
-          <canvas id="chartDonut"></canvas>
-          <div class="donut-center" id="donutCenter">—</div>
-        </div>
-      </div>
+    <!-- Linha 1: KPIs principais -->
+    <div class="kpi-row" id="pecasKpis"></div>
 
-      <div class="chart-card gauge-card">
-        <div class="chart-title"><i class="fa fa-gauge-high"></i> Saturação do CD</div>
-        <canvas id="chartGauge"></canvas>
-        <div class="gauge-label" id="gaugeLabel">—</div>
-        <div class="gauge-sublabel" id="gaugeSublabel">Ocupado + Bloqueado / Total</div>
-      </div>
-
-      <div class="chart-card bar-card">
-        <div class="chart-title"><i class="fa fa-bars-progress"></i> Distribuição por Zona</div>
-        <canvas id="chartBar"></canvas>
-      </div>
-    </div>
-
-    <!-- CHARTS ROW 2 -->
-    <div class="charts-row">
-      <div class="chart-card waterfall-card">
-        <div class="chart-title"><i class="fa fa-water"></i> Waterfall — Impacto de Capacidade</div>
-        <canvas id="chartWaterfall"></canvas>
-      </div>
-      <div class="chart-card alerts-table-card">
-        <div class="chart-title"><i class="fa fa-bell"></i> Top Alertas Ativos</div>
-        <div id="topAlertsTable"><div class="empty-state">Carregue um CSV para gerar alertas</div></div>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- ====== SCREEN: HEAT MAP ====== -->
-  <section class="screen" id="screen-heatmap">
-    <div class="screen-header">
-      <h2><i class="fa fa-fire"></i> Heat Map de Ocupação</h2>
-      <p>Linhas = Zona · Colunas = Tipo de Armazém · Clique para detalhes</p>
-    </div>
-    <div class="heatmap-layout">
-      <div class="heatmap-filters">
-        <h4>Filtros</h4>
-        <div class="filter-group">
-          <label>Zona</label>
-          <select id="hmFilterZona" class="form-select form-select-sm"></select>
+    <!-- Linha 2: Capacidade com e sem bloqueado -->
+    <div class="capacity-split">
+      <div class="cap-block cap-total">
+        <div class="cap-label">Capacidade Total</div>
+        <div class="cap-value" id="pecasCapTotal">—</div>
+        <div class="cap-bar-wrap">
+          <div class="cap-bar-seg seg-blk" id="pecasBarBlk"></div>
+          <div class="cap-bar-seg seg-occ" id="pecasBarOcc"></div>
+          <div class="cap-bar-seg seg-avl" id="pecasBarAvl"></div>
         </div>
-        <div class="filter-group">
-          <label>Tipo Armazém</label>
-          <select id="hmFilterTipo" class="form-select form-select-sm"></select>
-        </div>
-        <div class="filter-group">
-          <label>Rua</label>
-          <select id="hmFilterRua" class="form-select form-select-sm"></select>
-        </div>
-        <div class="filter-group">
-          <label>Status End</label>
-          <select id="hmFilterStatus" class="form-select form-select-sm"></select>
-        </div>
-        <button class="btn-apply" id="hmApply"><i class="fa fa-filter"></i> Aplicar</button>
-        <button class="btn-reset" id="hmReset"><i class="fa fa-rotate"></i> Resetar</button>
-        <div class="hm-metric-toggle">
-          <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:5px">Métrica</label>
-          <div class="toggle-row">
-            <button class="tog-btn active" id="togUnit">% Endereços</button>
-            <button class="tog-btn" id="togSku">% SKU</button>
-          </div>
-        </div>
-        <div class="heatmap-legend">
-          <h5>Legenda</h5>
-          <div class="legend-item"><span class="leg-color leg-green"></span> 0–30%</div>
-          <div class="legend-item"><span class="leg-color leg-yellow"></span> 30–60%</div>
-          <div class="legend-item"><span class="leg-color leg-orange"></span> 60–80%</div>
-          <div class="legend-item"><span class="leg-color leg-red"></span> 80%+</div>
+        <div class="cap-legend">
+          <span class="leg-item"><span class="leg-dot dot-blk"></span>Bloqueado</span>
+          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado</span>
+          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível</span>
         </div>
       </div>
-      <div class="heatmap-container">
-        <div id="heatmapGrid" class="heatmap-grid-wrap">
-          <div class="empty-state">Carregue um CSV para visualizar o Heat Map</div>
+      <div class="cap-divider"></div>
+      <div class="cap-block cap-utilizavel">
+        <div class="cap-label">Capacidade Utilizável <span class="cap-hint">(sem bloqueados)</span></div>
+        <div class="cap-value" id="pecasCapUtil">—</div>
+        <div class="cap-bar-wrap">
+          <div class="cap-bar-seg seg-occ" id="pecasBarOcc2"></div>
+          <div class="cap-bar-seg seg-avl" id="pecasBarAvl2"></div>
+        </div>
+        <div class="cap-legend">
+          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado <span class="leg-pct" id="pecasUtilOccPct">—</span></span>
+          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível <span class="leg-pct" id="pecasUtilAvlPct">—</span></span>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ====== SCREEN: WAREHOUSE (por zona) ====== -->
-  <section class="screen" id="screen-warehouse">
-    <div class="screen-header">
-      <h2><i class="fa fa-boxes-stacked"></i> Ocupação por Zona</h2>
+  <!-- ██████ QUADRANTE 2 — SKUs ██████ -->
+  <section class="quadrant" id="q-skus">
+    <div class="q-header">
+      <div class="q-title-group">
+        <span class="q-number">02</span>
+        <div>
+          <h2 class="q-title">SKUs</h2>
+          <p class="q-sub">Diversidade e ocupação por referência</p>
+        </div>
+      </div>
+      <div class="q-badge" id="skusBadge">—</div>
     </div>
-    <div class="warehouse-grid" id="warehouseGrid">
-      <div class="empty-state">Carregue um CSV para visualizar</div>
+
+    <div class="kpi-row" id="skusKpis"></div>
+
+    <div class="capacity-split">
+      <div class="cap-block cap-total">
+        <div class="cap-label">Capacidade Total de SKUs</div>
+        <div class="cap-value" id="skusCapTotal">—</div>
+        <div class="cap-bar-wrap">
+          <div class="cap-bar-seg seg-blk" id="skusBarBlk"></div>
+          <div class="cap-bar-seg seg-occ" id="skusBarOcc"></div>
+          <div class="cap-bar-seg seg-avl" id="skusBarAvl"></div>
+        </div>
+        <div class="cap-legend">
+          <span class="leg-item"><span class="leg-dot dot-blk"></span>Bloqueado</span>
+          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado</span>
+          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível</span>
+        </div>
+      </div>
+      <div class="cap-divider"></div>
+      <div class="cap-block cap-utilizavel">
+        <div class="cap-label">Capacidade Utilizável <span class="cap-hint">(sem bloqueados)</span></div>
+        <div class="cap-value" id="skusCapUtil">—</div>
+        <div class="cap-bar-wrap">
+          <div class="cap-bar-seg seg-occ" id="skusBarOcc2"></div>
+          <div class="cap-bar-seg seg-avl" id="skusBarAvl2"></div>
+        </div>
+        <div class="cap-legend">
+          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado <span class="leg-pct" id="skusUtilOccPct">—</span></span>
+          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível <span class="leg-pct" id="skusUtilAvlPct">—</span></span>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- ====== SCREEN: CAPACITY ====== -->
-  <section class="screen" id="screen-capacity">
-    <div class="screen-header">
-      <h2><i class="fa fa-chart-bar"></i> Tabela de Capacidade</h2>
-      <p>Endereços por Zona · ordenação automática por % disponível (menor → maior)</p>
+  <!-- ██████ QUADRANTE 3 — ENDEREÇOS ██████ -->
+  <section class="quadrant" id="q-enderecos">
+    <div class="q-header">
+      <div class="q-title-group">
+        <span class="q-number">03</span>
+        <div>
+          <h2 class="q-title">Endereços</h2>
+          <p class="q-sub">Posições físicas do armazém</p>
+        </div>
+      </div>
+      <div class="q-badge" id="endBadge">—</div>
     </div>
-    <div class="table-wrap">
-      <table class="exec-table" id="capacityTable">
+
+    <div class="kpi-row" id="endKpis"></div>
+
+    <div class="capacity-split">
+      <div class="cap-block cap-total">
+        <div class="cap-label">Endereços Totais</div>
+        <div class="cap-value" id="endCapTotal">—</div>
+        <div class="cap-bar-wrap">
+          <div class="cap-bar-seg seg-blk" id="endBarBlk"></div>
+          <div class="cap-bar-seg seg-occ" id="endBarOcc"></div>
+          <div class="cap-bar-seg seg-avl" id="endBarAvl"></div>
+        </div>
+        <div class="cap-legend">
+          <span class="leg-item"><span class="leg-dot dot-blk"></span>Bloqueado</span>
+          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado</span>
+          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível</span>
+        </div>
+      </div>
+      <div class="cap-divider"></div>
+      <div class="cap-block cap-utilizavel">
+        <div class="cap-label">Endereços Utilizáveis <span class="cap-hint">(sem bloqueados)</span></div>
+        <div class="cap-value" id="endCapUtil">—</div>
+        <div class="cap-bar-wrap">
+          <div class="cap-bar-seg seg-occ" id="endBarOcc2"></div>
+          <div class="cap-bar-seg seg-avl" id="endBarAvl2"></div>
+        </div>
+        <div class="cap-legend">
+          <span class="leg-item"><span class="leg-dot dot-occ"></span>Ocupado <span class="leg-pct" id="endUtilOccPct">—</span></span>
+          <span class="leg-item"><span class="leg-dot dot-avl"></span>Disponível <span class="leg-pct" id="endUtilAvlPct">—</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Breakdown por zona (tabela compacta) -->
+    <div class="zone-table-wrap">
+      <table class="zone-table" id="zoneTable">
         <thead>
           <tr>
             <th>Zona</th>
-            <th>Tipo Armz</th>
-            <th>Total End.</th>
+            <th>Total</th>
             <th>Bloqueados</th>
-            <th>Disponíveis</th>
             <th>Ocupados</th>
-            <th>% Disponível</th>
-            <th>% Bloqueado</th>
+            <th>Disponíveis</th>
+            <th>% Disp.</th>
             <th>Status</th>
           </tr>
         </thead>
-        <tbody id="capacityBody">
-          <tr><td colspan="9" class="empty-state">Carregue um CSV</td></tr>
-        </tbody>
+        <tbody id="zoneBody"></tbody>
       </table>
     </div>
   </section>
 
-  <!-- ====== SCREEN: ALERTS ====== -->
-  <section class="screen" id="screen-alerts">
-    <div class="screen-header">
-      <h2><i class="fa fa-bell"></i> Alertas Operacionais</h2>
-    </div>
-    <div class="alerts-grid" id="alertsGrid">
-      <div class="empty-state">Carregue um CSV para gerar alertas</div>
-    </div>
-  </section>
+</div><!-- /dashboard -->
 
-  <!-- ====== SCREEN: TREND ====== -->
-  <section class="screen" id="screen-trend">
-    <div class="screen-header">
-      <h2><i class="fa fa-chart-line"></i> Tendência Histórica</h2>
-      <p>Dados salvos localmente no navegador a cada importação de CSV</p>
-    </div>
-    <div class="trend-actions">
-      <button class="btn-clear-history" id="btnClearHistory"><i class="fa fa-trash"></i> Limpar Histórico</button>
-    </div>
-    <div class="charts-row">
-      <div class="chart-card" style="flex:1">
-        <div class="chart-title">Ocupados / Disponíveis / Bloqueados ao longo do tempo</div>
-        <canvas id="chartTrend"></canvas>
-      </div>
-    </div>
-    <div class="charts-row">
-      <div class="chart-card" style="flex:1">
-        <div class="chart-title">Capacidade Utilizável ao longo do tempo</div>
-        <canvas id="chartTrendUsable"></canvas>
-      </div>
-    </div>
-  </section>
-
-  <!-- ====== SCREEN: SETTINGS ====== -->
-  <section class="screen" id="screen-settings">
-    <div class="screen-header">
-      <h2><i class="fa fa-gear"></i> Configurações</h2>
-    </div>
-    <div class="settings-card">
-      <h4>URL do CSV (carregamento automático)</h4>
-      <p class="settings-hint">Informe a URL pública do arquivo CSV para carregamento automático ao abrir o dashboard.</p>
-      <div class="input-row">
-        <input type="text" id="csvUrl" class="form-control" placeholder="https://exemplo.com/dados.csv" />
-        <button class="btn-save" id="btnSaveCsvUrl"><i class="fa fa-save"></i> Salvar</button>
-      </div>
-    </div>
-    <div class="settings-card">
-      <h4>Taxa de Recuperação Estimada (%)</h4>
-      <p class="settings-hint">Percentual dos bloqueados que podem ser recuperados operacionalmente. Padrão: 30%.</p>
-      <div class="input-row">
-        <input type="number" id="recoveryRate" class="form-control" value="30" min="0" max="100" style="max-width:120px" />
-        <button class="btn-save" id="btnSaveRecovery"><i class="fa fa-save"></i> Salvar</button>
-      </div>
-    </div>
-    <div class="settings-card">
-      <h4>Sobre</h4>
-      <p class="settings-hint">
-        Shopee Fulfillment — Executive Capacity Dashboard v2.0<br>
-        CAD PE · Campos mapeados: Zone ID, Pathway ID, Location ID, Status, Zona, Rua, Tipo Armz, Status End, Qtds Peças Real, Qtds SKU Real, Limite Peças, Limite SKU.
-      </p>
-    </div>
-  </section>
-
-</main>
-
-<!-- MODAL: HEATMAP CELL -->
-<div class="modal-overlay" id="hmModal">
-  <div class="modal-box">
-    <button class="modal-close" id="hmModalClose"><i class="fa fa-xmark"></i></button>
-    <h3 id="hmModalTitle">Detalhes da Célula</h3>
-    <div id="hmModalBody"></div>
-  </div>
-</div>
+<!-- FOOTER -->
+<footer class="dash-footer" id="dashFooter" style="display:none">
+  <span id="footerUpdate">—</span>
+  <span class="footer-sep">·</span>
+  <span>153.691 endereços · CAD PE</span>
+  <span class="footer-sep">·</span>
+  <span>Shopee Fulfillment Operations</span>
+</footer>
 
 <script src="script.js"></script>
 </body>
